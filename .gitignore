@@ -33,3 +33,4 @@ env.production
 .idea/
 .vscode/
 .bin/
+.vendor/
