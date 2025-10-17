@@ -36,4 +36,4 @@ env.production
 .vendor/
 /vendor/
 tmp/
-/tmp/
+/tmp/*
