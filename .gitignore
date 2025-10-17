@@ -35,3 +35,4 @@ env.production
 .bin/
 .vendor/
 /vendor/
+tmp/
