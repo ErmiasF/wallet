@@ -7,32 +7,33 @@ import (
 
 	"github.com/hashicorp/vault/api"
 	"github.com/spf13/viper"
-	"go.uber.org/zap"
 	"gitlab.com/microservices3192527/wallet/platform/logger"
+	"go.uber.org/zap"
 )
 
 type VaultConfig struct {
 	// Application Configuration
-	Host         		string `mapstructure:"HOST"`
-	Port         		string `mapstructure:"PORT"`
-	
+	Host string `mapstructure:"HOST"`
+	Port string `mapstructure:"PORT"`
+
 	// Vault Configuration
-	VaultAddress 		string `mapstructure:"VAULT_ADDRESS"`
-	VaultToken   		string `mapstructure:"VAULT_TOKEN"`
-	VaultPath    		string `mapstructure:"VAULT_PATH"`
-	
+	VaultAddress string `mapstructure:"VAULT_ADDRESS"`
+	VaultToken   string `mapstructure:"VAULT_TOKEN"`
+	VaultPath    string `mapstructure:"VAULT_PATH"`
+
 	// Database Configuration
-	PostgresURI  		string `mapstructure:"POSTGRES_HOST"`
-	PostgresDB   		string `mapstructure:"POSTGRES_DATABASE_NAME"`
-	PostgresUser 		string `mapstructure:"POSTGRES_USERNAME"`
-	PostgresPass 		string `mapstructure:"POSTGRES_PASSWORD"`
-	PostgresPort 		string `mapstructure:"POSTGRES_PORT"`
-	
+	PostgresURI  string `mapstructure:"POSTGRES_HOST"`
+	PostgresDB   string `mapstructure:"POSTGRES_DATABASE_NAME"`
+	PostgresUser string `mapstructure:"POSTGRES_USERNAME"`
+	PostgresPass string `mapstructure:"POSTGRES_PASSWORD"`
+	PostgresPort string `mapstructure:"POSTGRES_PORT"`
+
 	// Kafka Configuration
-	KafkaBrokers 		string `mapstructure:"KAFKA_BROKERS"`
-	KafkaTopic     	    string `mapstructure:"KAFKA_TOPIC"`
-	KafkaConsumerGroup  string `mapstructure:"KAFKA_SECURITY_PROTOCOL"`
-	
+	KafkaBrokers          string `mapstructure:"KAFKA_BROKERS"`
+	KafkaTopic            string `mapstructure:"KAFKA_TOPIC"`
+	KafkaSecurityProtocol string `mapstructure:"KAFKA_SECURITY_PROTOCOL"`
+	KafkaConsumerGroup    string `mapstructure:"KAFKA_CONSUMER_GROUP"`
+
 	// Vault Client
 	vaultClient *api.Client
 	logger      logger.Logger
@@ -50,7 +51,7 @@ func (c *VaultConfig) InitializeVaultClient() error {
 	if c.VaultAddress == "" {
 		return fmt.Errorf("vault address is required")
 	}
-	
+
 	if c.VaultToken == "" {
 		return fmt.Errorf("vault token is required")
 	}
@@ -256,7 +257,7 @@ func (c *VaultConfig) LoadSecretsFromVault(ctx context.Context) error {
 			if port, ok := dbSecret["port"].(string); ok && port != "" {
 				c.PostgresPort = port
 			}
-			
+
 			c.logger.Info(ctx, "database configuration loaded from vault")
 		}
 	}
@@ -290,7 +291,7 @@ func LoadVault(log logger.Logger) (*VaultConfig, error) {
 	// Set the logger
 	config.logger = log
 
-	log.Info(context.Background(), "vault config loaded successfully", 
+	log.Info(context.Background(), "vault config loaded successfully",
 		zap.String("vault_address", config.VaultAddress),
 		zap.String("vault_path", config.VaultPath),
 		zap.String("postgres_host", config.PostgresURI),

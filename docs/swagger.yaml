@@ -1,0 +1,843 @@
+basePath: /api/v1
+definitions:
+  constants.KYCStatus:
+    enum:
+    - NEW
+    - PENDING
+    - ON-REVIEW
+    - VERIFIED
+    - REJECTED
+    type: string
+    x-enum-varnames:
+    - KYCStatusNew
+    - KYCStatusPending
+    - KYCStatusOnReview
+    - KYCStatusVerified
+    - KYCStatusRejected
+  constants.LanguagePreference:
+    enum:
+    - en
+    - am
+    type: string
+    x-enum-varnames:
+    - LanguagePreferenceEnglish
+    - LanguagePreferenceSpanish
+  constants.UserLevel:
+    enum:
+    - LEVEL_1
+    - LEVEL_2
+    - LEVEL_3
+    type: string
+    x-enum-varnames:
+    - Level_1
+    - Level_2
+    - Level_3
+  constants.UserType:
+    enum:
+    - PERSONAL
+    - BUSINESS
+    type: string
+    x-enum-varnames:
+    - UserTypePersonal
+    - UserTypeBusiness
+  health.ComprehensiveHealthResponse:
+    properties:
+      checks:
+        additionalProperties: true
+        type: object
+      service:
+        type: string
+      status:
+        type: string
+      summary:
+        $ref: '#/definitions/health.HealthSummary'
+      timestamp:
+        type: string
+      version:
+        type: string
+    type: object
+  health.HealthResponse:
+    properties:
+      service:
+        type: string
+      status:
+        type: string
+      timestamp:
+        type: string
+      version:
+        type: string
+    type: object
+  health.HealthSummary:
+    properties:
+      healthy:
+        type: integer
+      total:
+        type: integer
+      unhealthy:
+        type: integer
+    type: object
+  middleware.ErrorResponse:
+    properties:
+      details: {}
+      error:
+        type: string
+      message:
+        type: string
+      method:
+        type: string
+      operation:
+        type: string
+      path:
+        type: string
+      request_id:
+        type: string
+      status:
+        type: integer
+      timestamp:
+        type: string
+    type: object
+  middleware.SuccessResponse:
+    description: Standard success response structure
+    properties:
+      data: {}
+      message:
+        example: Operation completed successfully
+        type: string
+      status:
+        example: 200
+        type: integer
+    type: object
+  user.CreateUserRequest:
+    description: Request payload for creating a new user
+    properties:
+      address:
+        example: 123 Main St
+        maxLength: 200
+        minLength: 5
+        type: string
+      birth_date:
+        example: "1990-01-15T00:00:00Z"
+        type: string
+      city:
+        example: New York
+        maxLength: 50
+        minLength: 2
+        type: string
+      country:
+        example: US
+        maxLength: 50
+        minLength: 2
+        type: string
+      email:
+        example: john.doe@example.com
+        type: string
+      first_name:
+        example: John
+        maxLength: 50
+        minLength: 2
+        type: string
+      language_preference:
+        allOf:
+        - $ref: '#/definitions/constants.LanguagePreference'
+        example: en
+      last_name:
+        example: Doe
+        maxLength: 50
+        minLength: 2
+        type: string
+      middle_name:
+        example: Michael
+        maxLength: 50
+        minLength: 2
+        type: string
+      phone_number:
+        example: "+1234567890"
+        type: string
+      profile_picture:
+        example: https://example.com/profile.jpg
+        type: string
+      state:
+        example: NY
+        maxLength: 50
+        minLength: 2
+        type: string
+      type:
+        allOf:
+        - $ref: '#/definitions/constants.UserType'
+        example: individual
+      username:
+        example: johndoe
+        maxLength: 30
+        minLength: 3
+        type: string
+      zip:
+        example: "10001"
+        maxLength: 10
+        minLength: 5
+        type: string
+    required:
+    - address
+    - birth_date
+    - city
+    - country
+    - email
+    - first_name
+    - language_preference
+    - last_name
+    - phone_number
+    - state
+    - type
+    - username
+    - zip
+    type: object
+  user.GetUserRequest:
+    description: Request payload for getting a user by ID
+    properties:
+      id:
+        example: 123e4567-e89b-12d3-a456-426614174000
+        type: string
+    required:
+    - id
+    type: object
+  user.PaginatedUsersResponse:
+    description: Response payload containing paginated list of users
+    properties:
+      limit:
+        example: 10
+        type: integer
+      page:
+        example: 1
+        type: integer
+      total:
+        example: 100
+        type: integer
+      total_pages:
+        example: 10
+        type: integer
+      users:
+        items:
+          $ref: '#/definitions/user.UserResponse'
+        type: array
+    type: object
+  user.UpdateUserKYCStatusRequest:
+    description: Request payload for updating user KYC status
+    properties:
+      id:
+        example: 123e4567-e89b-12d3-a456-426614174000
+        type: string
+      kyc_status:
+        allOf:
+        - $ref: '#/definitions/constants.KYCStatus'
+        example: verified
+    required:
+    - id
+    - kyc_status
+    type: object
+  user.UpdateUserRequest:
+    description: Request payload for updating an existing user
+    properties:
+      address:
+        example: 123 Main St
+        maxLength: 200
+        minLength: 5
+        type: string
+      birth_date:
+        example: "1990-01-15T00:00:00Z"
+        type: string
+      city:
+        example: New York
+        maxLength: 50
+        minLength: 2
+        type: string
+      country:
+        example: US
+        maxLength: 50
+        minLength: 2
+        type: string
+      email:
+        example: john.doe@example.com
+        type: string
+      first_name:
+        example: John
+        maxLength: 50
+        minLength: 2
+        type: string
+      language_preference:
+        allOf:
+        - $ref: '#/definitions/constants.LanguagePreference'
+        example: en
+      last_name:
+        example: Doe
+        maxLength: 50
+        minLength: 2
+        type: string
+      middle_name:
+        example: Michael
+        maxLength: 50
+        minLength: 2
+        type: string
+      phone_number:
+        example: "+1234567890"
+        type: string
+      state:
+        example: NY
+        maxLength: 50
+        minLength: 2
+        type: string
+      username:
+        example: johndoe
+        maxLength: 30
+        minLength: 3
+        type: string
+      zip:
+        example: "10001"
+        maxLength: 10
+        minLength: 5
+        type: string
+    type: object
+  user.UserResponse:
+    description: Response payload containing user information
+    properties:
+      address:
+        example: 123 Main St
+        type: string
+      birth_date:
+        example: "1990-01-15T00:00:00Z"
+        type: string
+      city:
+        example: New York
+        type: string
+      country:
+        example: US
+        type: string
+      created_at:
+        example: "2023-01-01T00:00:00Z"
+        type: string
+      deleted_at:
+        example: "2023-01-01T00:00:00Z"
+        type: string
+      email:
+        example: john.doe@example.com
+        type: string
+      first_name:
+        example: John
+        type: string
+      id:
+        example: 123e4567-e89b-12d3-a456-426614174000
+        type: string
+      is_deleted:
+        example: false
+        type: boolean
+      kyc_status:
+        allOf:
+        - $ref: '#/definitions/constants.KYCStatus'
+        example: verified
+      language_preference:
+        allOf:
+        - $ref: '#/definitions/constants.LanguagePreference'
+        example: en
+      last_name:
+        example: Doe
+        type: string
+      level:
+        allOf:
+        - $ref: '#/definitions/constants.UserLevel'
+        example: standard
+      middle_name:
+        example: Michael
+        type: string
+      phone_number:
+        example: "+1234567890"
+        type: string
+      profile_picture:
+        example: https://example.com/profile.jpg
+        type: string
+      state:
+        example: NY
+        type: string
+      type:
+        allOf:
+        - $ref: '#/definitions/constants.UserType'
+        example: individual
+      updated_at:
+        example: "2023-01-01T00:00:00Z"
+        type: string
+      username:
+        example: johndoe
+        type: string
+      zip:
+        example: "10001"
+        type: string
+    type: object
+externalDocs:
+  description: OpenAPI
+  url: https://swagger.io/resources/open-api/
+host: localhost:8080
+info:
+  contact:
+    email: support@swagger.io
+    name: API Support
+    url: http://www.swagger.io/support
+  description: A comprehensive digital wallet backend service with user management,
+    account handling, and transaction processing.
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+  termsOfService: http://swagger.io/terms/
+  title: Wallet Service API
+  version: "1.0"
+paths:
+  /health:
+    get:
+      consumes:
+      - application/json
+      description: Check if the service is running and healthy
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Service is healthy
+          schema:
+            allOf:
+            - $ref: '#/definitions/middleware.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/health.HealthResponse'
+              type: object
+      summary: Basic health check
+      tags:
+      - health
+  /health/comprehensive:
+    get:
+      consumes:
+      - application/json
+      description: Check the health of all service dependencies including database,
+        Kafka, and Vault
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: All services are healthy
+          schema:
+            allOf:
+            - $ref: '#/definitions/middleware.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/health.ComprehensiveHealthResponse'
+              type: object
+        "503":
+          description: Some services are unhealthy
+          schema:
+            allOf:
+            - $ref: '#/definitions/middleware.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/health.ComprehensiveHealthResponse'
+              type: object
+      summary: Comprehensive health check
+      tags:
+      - health
+  /users:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a paginated list of users with optional filtering, searching,
+        and sorting
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Number of items per page
+        in: query
+        name: limit
+        type: integer
+      - description: Search term for name, email, username
+        in: query
+        name: search
+        type: string
+      - description: Filter by KYC status
+        in: query
+        name: kyc_status
+        type: string
+      - description: Filter by user type
+        in: query
+        name: type
+        type: string
+      - default: created_at
+        description: Sort field
+        in: query
+        name: sort_by
+        type: string
+      - default: desc
+        description: Sort order (asc/desc)
+        in: query
+        name: sort_order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Users listed successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/middleware.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/user.PaginatedUsersResponse'
+              type: object
+        "400":
+          description: Bad request
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+      summary: List users
+      tags:
+      - users
+    post:
+      consumes:
+      - application/json
+      description: Create a new user with the provided information
+      parameters:
+      - description: User information
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/user.CreateUserRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: User created successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/middleware.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/user.UserResponse'
+              type: object
+        "400":
+          description: Bad request
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+      summary: Create a new user
+      tags:
+      - users
+  /users/{userID}:
+    delete:
+      consumes:
+      - application/json
+      description: Delete a user by their ID
+      parameters:
+      - description: User ID
+        in: path
+        name: userID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: User deleted successfully
+        "400":
+          description: Bad request
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+      summary: Delete user
+      tags:
+      - users
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a user by their unique identifier
+      parameters:
+      - description: User ID
+        in: path
+        name: userID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: User retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/middleware.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/user.UserResponse'
+              type: object
+        "400":
+          description: Bad request
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+      summary: Get user by ID
+      tags:
+      - users
+    put:
+      consumes:
+      - application/json
+      description: Update an existing user's information
+      parameters:
+      - description: User ID
+        in: path
+        name: userID
+        required: true
+        type: string
+      - description: Updated user information
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/user.UpdateUserRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: User updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/middleware.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/user.UserResponse'
+              type: object
+        "400":
+          description: Bad request
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+      summary: Update user
+      tags:
+      - users
+  /users/by-email/{email}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a user by their email address
+      parameters:
+      - description: User email address
+        in: path
+        name: email
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: User retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/middleware.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/user.UserResponse'
+              type: object
+        "400":
+          description: Bad request
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+      summary: Get user by email
+      tags:
+      - users
+  /users/by-phone-number/{phoneNumber}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a user by their phone number
+      parameters:
+      - description: User phone number
+        in: path
+        name: phoneNumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: User retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/middleware.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/user.UserResponse'
+              type: object
+        "400":
+          description: Bad request
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+      summary: Get user by phone number
+      tags:
+      - users
+  /users/by-username/{username}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a user by their username
+      parameters:
+      - description: User username
+        in: path
+        name: username
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: User retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/middleware.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/user.UserResponse'
+              type: object
+        "400":
+          description: Bad request
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+      summary: Get user by username
+      tags:
+      - users
+  /users/get:
+    post:
+      consumes:
+      - application/json
+      description: Retrieve a user by their ID provided in the request body (legacy
+        endpoint)
+      parameters:
+      - description: User ID
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/user.GetUserRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: User retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/middleware.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/user.UserResponse'
+              type: object
+        "400":
+          description: Bad request
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+      summary: Get user by ID (legacy)
+      tags:
+      - users
+  /users/kyc-status:
+    put:
+      consumes:
+      - application/json
+      description: Update the KYC (Know Your Customer) status of a user
+      parameters:
+      - description: KYC status update
+        in: body
+        name: kyc
+        required: true
+        schema:
+          $ref: '#/definitions/user.UpdateUserKYCStatusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: KYC status updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/middleware.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/user.UserResponse'
+              type: object
+        "400":
+          description: Bad request
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/middleware.ErrorResponse'
+      summary: Update user KYC status
+      tags:
+      - users
+securityDefinitions:
+  BasicAuth:
+    type: basic
+swagger: "2.0"

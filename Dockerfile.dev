@@ -1,0 +1,35 @@
+FROM golang:1.24-alpine AS builder
+
+# Install Air for hot reloading (compatible with Go 1.24)
+RUN go install github.com/cosmtrek/air@v1.49.0
+
+# Install sqlc
+RUN go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest
+
+# Install golang-migrate
+RUN go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@latest
+
+# Set working directory
+WORKDIR /app
+
+# Copy go mod files
+COPY go.mod go.sum ./
+
+# Download dependencies
+RUN go mod download
+
+# Copy source code
+COPY . .
+
+# Build the application
+RUN go build -o tmp/main ./cmd
+
+# Expose port
+EXPOSE 8080
+
+# Use Air for hot reloading
+CMD ["air", "-c", ".air.toml"]
+
+
+
+
