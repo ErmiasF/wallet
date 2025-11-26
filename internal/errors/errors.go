@@ -34,6 +34,10 @@ const (
 	ErrCodeInternalServer      ErrorCode = "SYS_001"
 	ErrCodeServiceUnavailable  ErrorCode = "SYS_002"
 	ErrCodeInvalidRequest      ErrorCode = "SYS_003"
+	
+	// Authentication/Authorization error codes
+	ErrCodeUnauthorized        ErrorCode = "AUTH_001"
+	ErrCodeForbidden           ErrorCode = "AUTH_002"
 )
 
 // ErrorType represents the category of error
@@ -45,6 +49,7 @@ const (
 	ErrorTypeNotFound   ErrorType = "not_found"
 	ErrorTypeDatabase   ErrorType = "database"
 	ErrorTypeSystem     ErrorType = "system"
+	ErrorTypeAuth       ErrorType = "authentication"
 )
 
 // AppError represents a structured application error
@@ -145,6 +150,10 @@ func getErrorDefinition(code ErrorCode) ErrorDefinition {
 		ErrCodeInternalServer:     {HTTPStatus: http.StatusInternalServerError, Type: ErrorTypeSystem},
 		ErrCodeServiceUnavailable: {HTTPStatus: http.StatusServiceUnavailable, Type: ErrorTypeSystem},
 		ErrCodeInvalidRequest:     {HTTPStatus: http.StatusBadRequest, Type: ErrorTypeSystem},
+		
+		// Authentication/Authorization errors
+		ErrCodeUnauthorized:       {HTTPStatus: http.StatusUnauthorized, Type: ErrorTypeAuth},
+		ErrCodeForbidden:          {HTTPStatus: http.StatusForbidden, Type: ErrorTypeAuth},
 	}
 
 	if def, exists := definitions[code]; exists {

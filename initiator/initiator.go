@@ -9,6 +9,7 @@ import (
 	"gitlab.com/microservices3192527/wallet/config"
 	"gitlab.com/microservices3192527/wallet/platform/database"
 	"gitlab.com/microservices3192527/wallet/platform/kafka"
+	"gitlab.com/microservices3192527/wallet/platform/keycloak"
 	"gitlab.com/microservices3192527/wallet/platform/logger"
 	"go.uber.org/zap"
 )
@@ -70,6 +71,19 @@ func Init(ctx context.Context) {
 		appLogger.Fatal(ctx, "failed to initialize database manager", zap.Error(err))
 	}
 
+	// keycloak initialization
+	keycloakManager, err := keycloak.NewKeycloakManager(cfg, appLogger)
+	if err != nil {
+		appLogger.Fatal(ctx, "failed to initialize keycloak manager", zap.Error(err))
+	}
+
+	// keycloak admin client initialization
+	keycloakAdminClient, err := keycloak.NewKeycloakAdminClient(cfg, appLogger)
+	if err != nil {
+		appLogger.Warn(ctx, "failed to initialize keycloak admin client", zap.Error(err))
+		// Continue without admin client - it's optional for basic operations
+	}
+
 	// persistence layer initialization
 	persistenceLayer := NewPersistanceLayer(dbManager, appLogger)
 
@@ -77,12 +91,12 @@ func Init(ctx context.Context) {
 	serviceLayer := NewService(persistenceLayer, appLogger, *kafkaManager)
 
 	// handler layer initialization
-	handlerLayer := NewHandler(serviceLayer, kafkaManager, cfg, appLogger)
+	handlerLayer := NewHandler(serviceLayer, kafkaManager, keycloakManager, keycloakAdminClient, cfg, appLogger)
 
 	// router initialization
 	router := chi.NewRouter()
 	// initialize routes
-	InitializeRoutes(router, handlerLayer, appLogger)
+	InitializeRoutes(router, handlerLayer, keycloakManager, appLogger)
 
 	// http-server initialize
 	srv := server.NewHttpServer(cfg, router)

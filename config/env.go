@@ -34,6 +34,14 @@ type VaultConfig struct {
 	KafkaSecurityProtocol string `mapstructure:"KAFKA_SECURITY_PROTOCOL"`
 	KafkaConsumerGroup    string `mapstructure:"KAFKA_CONSUMER_GROUP"`
 
+	// Keycloak Configuration
+	KeycloakURL          string `mapstructure:"KEYCLOAK_URL"`
+	KeycloakRealm        string `mapstructure:"KEYCLOAK_REALM"`
+	KeycloakClientID     string `mapstructure:"KEYCLOAK_CLIENT_ID"`
+	KeycloakClientSecret string `mapstructure:"KEYCLOAK_CLIENT_SECRET"`
+	KeycloakAdminUser    string `mapstructure:"KEYCLOAK_ADMIN_USERNAME"`
+	KeycloakAdminPass    string `mapstructure:"KEYCLOAK_ADMIN_PASSWORD"`
+
 	// Vault Client
 	vaultClient *api.Client
 	logger      logger.Logger
@@ -270,16 +278,38 @@ func LoadVault(log logger.Logger) (*VaultConfig, error) {
 	viper.SetConfigType("env")
 	viper.AutomaticEnv()
 
+	// Explicitly bind environment variables
+	viper.BindEnv("HOST")
+	viper.BindEnv("PORT")
+	viper.BindEnv("VAULT_ADDRESS")
+	viper.BindEnv("VAULT_TOKEN")
+	viper.BindEnv("VAULT_PATH")
+	viper.BindEnv("POSTGRES_HOST")
+	viper.BindEnv("POSTGRES_DATABASE_NAME")
+	viper.BindEnv("POSTGRES_USERNAME")
+	viper.BindEnv("POSTGRES_PASSWORD")
+	viper.BindEnv("POSTGRES_PORT")
+	viper.BindEnv("KAFKA_BROKERS")
+	viper.BindEnv("KAFKA_TOPIC")
+	viper.BindEnv("KAFKA_SECURITY_PROTOCOL")
+	viper.BindEnv("KAFKA_CONSUMER_GROUP")
+	viper.BindEnv("KEYCLOAK_URL")
+	viper.BindEnv("KEYCLOAK_REALM")
+	viper.BindEnv("KEYCLOAK_CLIENT_ID")
+	viper.BindEnv("KEYCLOAK_CLIENT_SECRET")
+	viper.BindEnv("KEYCLOAK_ADMIN_USERNAME")
+	viper.BindEnv("KEYCLOAK_ADMIN_PASSWORD")
+
+	// Try to read config file, but don't fail if it doesn't exist
 	if err := viper.ReadInConfig(); err != nil {
 		if _, ok := err.(viper.ConfigFileNotFoundError); ok {
-			log.Error(context.Background(), "config file not found", zap.Error(err))
-			return nil, err
+			log.Info(context.Background(), "config file not found, using environment variables only")
+		} else {
+			log.Warn(context.Background(), "error reading config file, using environment variables", zap.Error(err))
 		}
-		log.Error(context.Background(), "error reading config file", zap.Error(err))
-		return nil, err
+	} else {
+		log.Info(context.Background(), "config file loaded", zap.String("config_file", viper.ConfigFileUsed()))
 	}
-
-	log.Info(context.Background(), "config file loaded", zap.String("config_file", viper.ConfigFileUsed()))
 
 	var config VaultConfig
 	err := viper.Unmarshal(&config)

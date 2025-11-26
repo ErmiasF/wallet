@@ -1,5 +1,5 @@
 services:
-  # PostgreSQL Database
+  # PostgreSQL Database for Wallet
   postgres:
     image: postgres:18-alpine
     container_name: wallet-postgres-dev
@@ -15,11 +15,22 @@ services:
       - ./db/migrations:/docker-entrypoint-initdb.d
     networks:
       - wallet-network
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U wallet_user -d wallet_db"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+
+  # PostgreSQL Database for Keycloak
+  keycloak-db:
+    image: postgres:18-alpine
+    container_name: wallet-keycloak-db-dev
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: keycloak_password
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "5434:5432"
+    volumes:
+      - keycloak_db_data:/var/lib/postgresql/data
+    networks:
+      - wallet-network
 
   # Kafka
   zookeeper:
@@ -50,14 +61,16 @@ services:
       test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092"]
       interval: 30s
       timeout: 10s
-      retries: 3
+      retries: 5
+      start_period: 40s
 
   # Kafka UI for monitoring and management
   kafka-ui:
     image: provectuslabs/kafka-ui:latest
     container_name: wallet-kafka-ui-dev
     depends_on:
-      - kafka
+      kafka:
+        condition: service_healthy
     ports:
       - "8081:8080"
     environment:
@@ -67,11 +80,6 @@ services:
       DYNAMIC_CONFIG_ENABLED: true
     networks:
       - wallet-network
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
 
   # Redis (for caching and sessions)
   redis:
@@ -83,11 +91,35 @@ services:
       - redis_data:/data
     networks:
       - wallet-network
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
+
+  # Keycloak (Identity and Access Management)
+  keycloak:
+    image: quay.io/keycloak/keycloak:25.0.0
+    container_name: wallet-keycloak-dev
+    depends_on:
+      keycloak-db:
+        condition: service_started
+    ports:
+      - "8090:8080"
+      - "8443:8443"
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak_password
+      KC_HOSTNAME: localhost
+      KC_HOSTNAME_PORT: 8090
+      KC_HOSTNAME_STRICT: false
+      KC_HOSTNAME_STRICT_HTTPS: false
+      KC_HTTP_ENABLED: true
+      KC_HEALTH_ENABLED: true
+      KC_METRICS_ENABLED: true
+      KC_LOG_LEVEL: INFO
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin123
+    command: start-dev
+    networks:
+      - wallet-network
 
   # HashiCorp Vault (for secret management)
   vault:
@@ -135,6 +167,14 @@ services:
       KAFKA_TOPIC: wallet-events
       KAFKA_SECURITY_PROTOCOL: PLAINTEXT
       
+      # Keycloak Configuration
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_REALM: wallet-realm
+      KEYCLOAK_CLIENT_ID: wallet-service
+      KEYCLOAK_CLIENT_SECRET: wallet-service-secret
+      KEYCLOAK_ADMIN_USERNAME: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin123
+      
       # Application Configuration
       HOST: 0.0.0.0
       PORT: 8080
@@ -164,7 +204,7 @@ services:
     container_name: wallet-migrate-dev
     depends_on:
       postgres:
-        condition: service_healthy
+        condition: service_started
     volumes:
       - ./db/migrations:/migrations
     networks:
@@ -181,12 +221,14 @@ services:
     container_name: wallet-app-dev
     depends_on:
       postgres:
-        condition: service_healthy
+        condition: service_started
       kafka:
         condition: service_healthy
       redis:
-        condition: service_healthy
+        condition: service_started
       vault:
+        condition: service_started
+      keycloak:
         condition: service_started
     ports:
       - "8080:8080"
@@ -217,6 +259,14 @@ services:
       REDIS_PORT: 6379
       REDIS_PASSWORD: ""
       
+      # Keycloak Configuration
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_REALM: wallet-realm
+      KEYCLOAK_CLIENT_ID: wallet-service
+      KEYCLOAK_CLIENT_SECRET: wallet-service-secret
+      KEYCLOAK_ADMIN_USERNAME: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin123
+      
       # Environment
       ENV: development
     volumes:
@@ -230,6 +280,7 @@ volumes:
   postgres_data:
   redis_data:
   vault_data:
+  keycloak_db_data:
 
 networks:
   wallet-network:
