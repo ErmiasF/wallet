@@ -26,7 +26,14 @@ go.work.sum
 
 # env file
 .env
+env.dev
+env.production
 
 # Editor/IDE
 .idea/
 .vscode/
+.bin/
+.vendor/
+/vendor/
+tmp/
+/tmp/*

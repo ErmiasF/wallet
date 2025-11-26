@@ -1,0 +1,52 @@
+services:
+  # Vault Initialization Service
+  vault-init:
+    image: hashicorp/vault:latest
+    container_name: wallet-vault-init
+    depends_on:
+      vault:
+        condition: service_started
+    environment:
+      # Vault Configuration
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN: ${VAULT_TOKEN:-dev-token-123}
+      
+      # Database Configuration
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_DATABASE_NAME: ${POSTGRES_DATABASE_NAME:-wallet_db}
+      POSTGRES_USERNAME: ${POSTGRES_USERNAME:-wallet_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-wallet_password}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      
+      # Redis Configuration
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      
+      # Kafka Configuration
+      KAFKA_BROKERS: ${KAFKA_BROKERS:-kafka:9092}
+      KAFKA_TOPIC: ${KAFKA_TOPIC:-wallet-events}
+      KAFKA_SECURITY_PROTOCOL: ${KAFKA_SECURITY_PROTOCOL:-PLAINTEXT}
+      
+      # Application Configuration
+      HOST: ${HOST:-0.0.0.0}
+      PORT: ${PORT:-8080}
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-key}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-dev-encryption-key-32-chars-long}
+      
+      # API Configuration
+      API_KEY: ${API_KEY:-}
+      API_SECRET: ${API_SECRET:-}
+      
+      # External Services
+      WEBHOOK_URL: ${WEBHOOK_URL:-}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
+      PAYMENT_GATEWAY_KEY: ${PAYMENT_GATEWAY_KEY:-}
+      PAYMENT_GATEWAY_SECRET: ${PAYMENT_GATEWAY_SECRET:-}
+    volumes:
+      - ./scripts/vault-init.sh:/vault-init.sh:ro
+    networks:
+      - wallet-network
+    command: ["sh", "-c", "apk add --no-cache curl && chmod +x /vault-init.sh && /vault-init.sh"]
+    profiles:
+      - vault-init

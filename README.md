@@ -273,6 +273,39 @@ COPY --from=builder /app/wallet-server .
 CMD ["./wallet-server"]
 ```
 
+## Development Services
+
+When running the development environment with Docker Compose, the following services are available:
+
+### Core Services
+- **Wallet Application**: http://localhost:8080
+- **PostgreSQL Database**: localhost:5432
+- **Redis Cache**: localhost:6379
+- **HashiCorp Vault**: http://localhost:8200
+
+### Monitoring & Management UIs
+- **Swagger API Documentation**: http://localhost:8080/swagger
+- **Kafka UI**: http://localhost:8081
+- **Vault UI**: http://localhost:8200 (Token: `dev-token-123`)
+
+### Quick Access Commands
+```bash
+# Start development environment
+make dev
+
+# Open Swagger UI
+make swagger-serve
+
+# Open Kafka UI
+make kafka-ui
+
+# Open Vault UI
+make vault-ui
+
+# Check all service health
+make health
+```
+
 ## Monitoring and Observability
 
 The application includes comprehensive logging for:
