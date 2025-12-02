@@ -26,19 +26,21 @@ type KeycloakManager struct {
 	publicKeys      map[string]*rsa.PublicKey
 	publicKeysMutex sync.RWMutex
 	httpClient      *http.Client
+	usersClientID   string // wallet-users client
+	adminClientID   string // wallet-admin client
 }
 
 // TokenClaims represents JWT token claims from Keycloak
 type TokenClaims struct {
 	jwt.RegisteredClaims
-	RealmAccess    *RealmAccess `json:"realm_access,omitempty"`
-	ResourceAccess *ResourceAccess `json:"resource_access,omitempty"`
-	Email          string       `json:"email,omitempty"`
-	EmailVerified  bool         `json:"email_verified,omitempty"`
-	Name           string       `json:"name,omitempty"`
-	PreferredUsername string    `json:"preferred_username,omitempty"`
-	GivenName      string       `json:"given_name,omitempty"`
-	FamilyName     string       `json:"family_name,omitempty"`
+	RealmAccess       *RealmAccess    `json:"realm_access,omitempty"`
+	ResourceAccess    *ResourceAccess `json:"resource_access,omitempty"`
+	Email             string          `json:"email,omitempty"`
+	EmailVerified     bool            `json:"email_verified,omitempty"`
+	Name              string          `json:"name,omitempty"`
+	PreferredUsername string          `json:"preferred_username,omitempty"`
+	GivenName         string          `json:"given_name,omitempty"`
+	FamilyName        string          `json:"family_name,omitempty"`
 }
 
 // RealmAccess represents realm-level roles
@@ -68,17 +70,23 @@ type JWK struct {
 
 // NewKeycloakManager creates a new Keycloak manager
 func NewKeycloakManager(cfg *config.VaultConfig, log logger.Logger) (*KeycloakManager, error) {
-	if cfg.KeycloakURL == "" {
-		return nil, fmt.Errorf("keycloak URL is required")
+	keycloakURL := cfg.GetKeycloakURL()
+	if keycloakURL == "" {
+		return nil, fmt.Errorf("keycloak URL is required (set KEYCLOAK_BASEURL or KEYCLOAK_URL)")
 	}
 	if cfg.KeycloakRealm == "" {
 		return nil, fmt.Errorf("keycloak realm is required")
 	}
 
+	usersClientID := cfg.GetKeycloakUsersClientID()
+	adminClientID := cfg.GetKeycloakAdminClientID()
+
 	km := &KeycloakManager{
-		config:     cfg,
-		logger:     log,
-		publicKeys: make(map[string]*rsa.PublicKey),
+		config:        cfg,
+		logger:        log,
+		publicKeys:    make(map[string]*rsa.PublicKey),
+		usersClientID: usersClientID,
+		adminClientID: adminClientID,
 		httpClient: &http.Client{
 			Timeout: 10 * time.Second,
 		},
@@ -90,12 +98,20 @@ func NewKeycloakManager(cfg *config.VaultConfig, log logger.Logger) (*KeycloakMa
 		log.Warn(ctx, "failed to load Keycloak public keys, will retry on first token validation", zap.Error(err))
 	}
 
+	log.Info(ctx, "Keycloak manager initialized",
+		zap.String("url", keycloakURL),
+		zap.String("realm", cfg.KeycloakRealm),
+		zap.String("users_client", km.usersClientID),
+		zap.String("admin_client", km.adminClientID),
+	)
+
 	return km, nil
 }
 
 // loadPublicKeys loads public keys from Keycloak's JWKS endpoint
 func (km *KeycloakManager) loadPublicKeys(ctx context.Context) error {
-	jwksURL := fmt.Sprintf("%s/realms/%s/protocol/openid-connect/certs", km.config.KeycloakURL, km.config.KeycloakRealm)
+	keycloakURL := km.config.GetKeycloakURL()
+	jwksURL := fmt.Sprintf("%s/realms/%s/protocol/openid-connect/certs", keycloakURL, km.config.KeycloakRealm)
 
 	km.logger.Info(ctx, "loading Keycloak public keys", zap.String("jwks_url", jwksURL))
 
@@ -221,23 +237,28 @@ func (km *KeycloakManager) ValidateToken(ctx context.Context, tokenString string
 	}
 
 	// Validate issuer
-	expectedIssuer := fmt.Sprintf("%s/realms/%s", km.config.KeycloakURL, km.config.KeycloakRealm)
+	keycloakURL := km.config.GetKeycloakURL()
+	expectedIssuer := fmt.Sprintf("%s/realms/%s", keycloakURL, km.config.KeycloakRealm)
 	if claims.Issuer != expectedIssuer {
 		return nil, fmt.Errorf("invalid issuer: expected %s, got %s", expectedIssuer, claims.Issuer)
 	}
 
-	// Validate audience (if configured)
-	if km.config.KeycloakClientID != "" {
-		audienceValid := false
-		for _, aud := range claims.Audience {
-			if aud == km.config.KeycloakClientID {
+	// Validate audience - token must be from either wallet-users or wallet-admin client
+	audienceValid := false
+	validClients := []string{km.usersClientID, km.adminClientID}
+	for _, aud := range claims.Audience {
+		for _, validClient := range validClients {
+			if aud == validClient {
 				audienceValid = true
 				break
 			}
 		}
-		if !audienceValid {
-			return nil, fmt.Errorf("invalid audience: expected %s", km.config.KeycloakClientID)
+		if audienceValid {
+			break
 		}
+	}
+	if !audienceValid {
+		return nil, fmt.Errorf("invalid audience: token must be issued for one of [%s, %s]", km.usersClientID, km.adminClientID)
 	}
 
 	return claims, nil
@@ -310,3 +331,30 @@ func (claims *TokenClaims) GetEmail() string {
 	return claims.Email
 }
 
+// GetClientID returns the client ID from the token audience
+func (claims *TokenClaims) GetClientID() string {
+	if len(claims.Audience) > 0 {
+		return claims.Audience[0]
+	}
+	return ""
+}
+
+// IsAdminClient returns true if the token is from wallet-admin client
+func (claims *TokenClaims) IsAdminClient() bool {
+	for _, aud := range claims.Audience {
+		if aud == "wallet-admin" {
+			return true
+		}
+	}
+	return false
+}
+
+// IsUsersClient returns true if the token is from wallet-users client
+func (claims *TokenClaims) IsUsersClient() bool {
+	for _, aud := range claims.Audience {
+		if aud == "wallet-users" {
+			return true
+		}
+	}
+	return false
+}

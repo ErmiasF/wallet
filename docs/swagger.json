@@ -142,28 +142,50 @@
                     },
                     {
                         "type": "string",
-                        "description": "Filter by KYC status",
+                        "description": "Filter by KYC status (NEW, PENDING, ON-REVIEW, VERIFIED, REJECTED)",
                         "name": "kyc_status",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Filter by user type",
+                        "description": "Filter by user type (PERSONAL, BUSINESS)",
                         "name": "type",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "default": "created_at",
-                        "description": "Sort field",
-                        "name": "sort_by",
+                        "description": "Filter by user level (LEVEL_1, LEVEL_2, LEVEL_3)",
+                        "name": "level",
                         "in": "query"
                     },
                     {
                         "type": "string",
+                        "description": "Filter by country code",
+                        "name": "country",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "created_at",
+                        "description": "Sort field (first_name, last_name, email, username, kyc_status, created_at)",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "type": "string",
                         "default": "desc",
-                        "description": "Sort order (asc/desc)",
+                        "description": "Sort order (asc, desc)",
                         "name": "sort_order",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Alternative sort format: field with - prefix for desc (e.g., -created_at, name)",
+                        "name": "sort",
                         "in": "query"
                     }
                 ],

@@ -520,10 +520,13 @@ func (u *UserHandler) GetUserByUsername(w http.ResponseWriter, req *http.Request
 // @Param        page query int false "Page number" default(1)
 // @Param        limit query int false "Number of items per page" default(10)
 // @Param        search query string false "Search term for name, email, username"
-// @Param        kyc_status query string false "Filter by KYC status"
-// @Param        type query string false "Filter by user type"
-// @Param        sort_by query string false "Sort field" default(created_at)
-// @Param        sort_order query string false "Sort order (asc/desc)" default(desc)
+// @Param        kyc_status query string false "Filter by KYC status (NEW, PENDING, ON-REVIEW, VERIFIED, REJECTED)"
+// @Param        type query string false "Filter by user type (PERSONAL, BUSINESS)"
+// @Param        level query string false "Filter by user level (LEVEL_1, LEVEL_2, LEVEL_3)"
+// @Param        country query string false "Filter by country code"
+// @Param        sort_by query string false "Sort field (first_name, last_name, email, username, kyc_status, created_at)" default(created_at)
+// @Param        sort_order query string false "Sort order (asc, desc)" Enums(asc, desc) default(desc)
+// @Param        sort query string false "Alternative sort format: field with - prefix for desc (e.g., -created_at, name)"
 // @Success      200 {object} middleware.SuccessResponse{data=PaginatedUsersResponse} "Users listed successfully"
 // @Failure      400 {object} middleware.ErrorResponse "Bad request"
 // @Failure      500 {object} middleware.ErrorResponse "Internal server error"

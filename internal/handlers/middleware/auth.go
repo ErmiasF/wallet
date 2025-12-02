@@ -70,7 +70,7 @@ func AuthMiddleware(keycloakManager *keycloak.KeycloakManager, log logger.Logger
 			// Add claims to context
 			ctx = context.WithValue(ctx, UserClaimsKey, claims)
 			ctx = context.WithValue(ctx, UserIDKey, claims.GetUserID())
-			
+
 			// Extract roles
 			var roles []string
 			if claims.RealmAccess != nil {
@@ -85,6 +85,8 @@ func AuthMiddleware(keycloakManager *keycloak.KeycloakManager, log logger.Logger
 }
 
 // RequireRole creates a middleware that requires a specific role
+// For admin/maker/checker roles, token must be from wallet-admin client
+// For regular user access, token can be from wallet-users client
 func RequireRole(role string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -97,6 +99,27 @@ func RequireRole(role string) func(http.Handler) http.Handler {
 				appErr := errors.NewAppError(
 					errors.ErrCodeForbidden,
 					"User claims not found in context",
+				).WithRequestID(requestID).WithOperation("RequireRole")
+				handleAuthError(w, r, appErr, nil)
+				return
+			}
+
+			// Admin, maker, and checker roles require wallet-admin client
+			adminRoles := []string{"admin", "maker", "checker"}
+			requiresAdminClient := false
+			for _, adminRole := range adminRoles {
+				if role == adminRole {
+					requiresAdminClient = true
+					break
+				}
+			}
+
+			// Check if token is from correct client
+			if requiresAdminClient && !claims.IsAdminClient() {
+				requestID := middleware.GetReqID(ctx)
+				appErr := errors.NewAppError(
+					errors.ErrCodeForbidden,
+					"Role '"+role+"' requires wallet-admin client token",
 				).WithRequestID(requestID).WithOperation("RequireRole")
 				handleAuthError(w, r, appErr, nil)
 				return
@@ -240,4 +263,3 @@ func handleAuthError(w http.ResponseWriter, r *http.Request, appErr *errors.AppE
 
 	json.NewEncoder(w).Encode(response)
 }
-

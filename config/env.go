@@ -35,12 +35,19 @@ type VaultConfig struct {
 	KafkaConsumerGroup    string `mapstructure:"KAFKA_CONSUMER_GROUP"`
 
 	// Keycloak Configuration
+	KeycloakBaseURL           string `mapstructure:"KEYCLOAK_BASEURL"` // Supports both KEYCLOAK_BASEURL and KEYCLOACK_BASEURL
+	KeycloakRealm             string `mapstructure:"KEYCLOAK_REALM"`
+	KeycloakUsersClientID     string `mapstructure:"KEYCLOAK_USERS_CLIENT_ID"`     // wallet-users client
+	KeycloakUsersClientSecret string `mapstructure:"KEYCLOAK_USERS_CLIENT_SECRET"` // wallet-users secret
+	KeycloakAdminClientID     string `mapstructure:"KEYCLOAK_ADMIN_CLIENT_ID"`     // wallet-admin client
+	KeycloakAdminClientSecret string `mapstructure:"KEYCLOAK_ADMIN_CLIENT_SECRET"` // wallet-admin secret
+	KeycloakAdminUser         string `mapstructure:"KEYCLOAK_ADMIN_USERNAME"`
+	KeycloakAdminPass         string `mapstructure:"KEYCLOAK_ADMIN_PASSWORD"`
+
+	// Legacy support (deprecated - will use KeycloakBaseURL if set)
 	KeycloakURL          string `mapstructure:"KEYCLOAK_URL"`
-	KeycloakRealm        string `mapstructure:"KEYCLOAK_REALM"`
 	KeycloakClientID     string `mapstructure:"KEYCLOAK_CLIENT_ID"`
 	KeycloakClientSecret string `mapstructure:"KEYCLOAK_CLIENT_SECRET"`
-	KeycloakAdminUser    string `mapstructure:"KEYCLOAK_ADMIN_USERNAME"`
-	KeycloakAdminPass    string `mapstructure:"KEYCLOAK_ADMIN_PASSWORD"`
 
 	// Vault Client
 	vaultClient *api.Client
@@ -293,12 +300,21 @@ func LoadVault(log logger.Logger) (*VaultConfig, error) {
 	viper.BindEnv("KAFKA_TOPIC")
 	viper.BindEnv("KAFKA_SECURITY_PROTOCOL")
 	viper.BindEnv("KAFKA_CONSUMER_GROUP")
-	viper.BindEnv("KEYCLOAK_URL")
+	// New Keycloak configuration
+	viper.BindEnv("KEYCLOAK_BASEURL")
+	viper.BindEnv("KEYCLOACK_BASEURL") // Support typo variant
 	viper.BindEnv("KEYCLOAK_REALM")
-	viper.BindEnv("KEYCLOAK_CLIENT_ID")
-	viper.BindEnv("KEYCLOAK_CLIENT_SECRET")
+	viper.BindEnv("KEYCLOAK_USERS_CLIENT_ID")
+	viper.BindEnv("KEYCLOAK_USERS_CLIENT_SECRET")
+	viper.BindEnv("KEYCLOAK_ADMIN_CLIENT_ID")
+	viper.BindEnv("KEYCLOAK_ADMIN_CLIENT_SECRET")
 	viper.BindEnv("KEYCLOAK_ADMIN_USERNAME")
 	viper.BindEnv("KEYCLOAK_ADMIN_PASSWORD")
+
+	// Legacy support (deprecated)
+	viper.BindEnv("KEYCLOAK_URL")
+	viper.BindEnv("KEYCLOAK_CLIENT_ID")
+	viper.BindEnv("KEYCLOAK_CLIENT_SECRET")
 
 	// Try to read config file, but don't fail if it doesn't exist
 	if err := viper.ReadInConfig(); err != nil {
@@ -317,6 +333,15 @@ func LoadVault(log logger.Logger) (*VaultConfig, error) {
 		log.Error(context.Background(), "error unmarshaling config", zap.Error(err))
 		return nil, err
 	}
+
+	// Normalize Keycloak configuration (support legacy and new format)
+	// Check for typo variant first, then new format, then legacy
+	if config.KeycloakBaseURL == "" {
+		if typoURL := viper.GetString("KEYCLOACK_BASEURL"); typoURL != "" {
+			config.KeycloakBaseURL = typoURL
+		}
+	}
+	config.normalizeKeycloakConfig()
 
 	// Set the logger
 	config.logger = log
@@ -365,6 +390,60 @@ func (c *VaultConfig) SetVaultCredentials(address, token, path string) {
 // IsVaultEnabled returns true if Vault is properly configured
 func (c *VaultConfig) IsVaultEnabled() bool {
 	return c.VaultAddress != "" && c.VaultToken != "" && c.vaultClient != nil
+}
+
+// normalizeKeycloakConfig normalizes Keycloak configuration to support both old and new formats
+func (c *VaultConfig) normalizeKeycloakConfig() {
+	// Get Keycloak URL - support new format, legacy format, and typo variant
+	if c.KeycloakBaseURL == "" {
+		// Try to get from viper directly (supports both KEYCLOAK_BASEURL and KEYCLOACK_BASEURL)
+		if baseURL := viper.GetString("KEYCLOAK_BASEURL"); baseURL != "" {
+			c.KeycloakBaseURL = baseURL
+		} else if baseURL := viper.GetString("KEYCLOACK_BASEURL"); baseURL != "" {
+			c.KeycloakBaseURL = baseURL
+		} else if c.KeycloakURL != "" {
+			// Fallback to legacy KEYCLOAK_URL
+			c.KeycloakBaseURL = c.KeycloakURL
+		}
+	}
+
+	// Set default client IDs if not specified
+	if c.KeycloakUsersClientID == "" {
+		c.KeycloakUsersClientID = "wallet-users"
+	}
+	if c.KeycloakAdminClientID == "" {
+		c.KeycloakAdminClientID = "wallet-admin"
+	}
+
+	// Migrate legacy client config to users client if new config not set
+	if c.KeycloakUsersClientID == "wallet-users" && c.KeycloakClientID != "" && c.KeycloakUsersClientSecret == "" {
+		c.KeycloakUsersClientID = c.KeycloakClientID
+		c.KeycloakUsersClientSecret = c.KeycloakClientSecret
+	}
+}
+
+// GetKeycloakURL returns the Keycloak base URL (normalized)
+func (c *VaultConfig) GetKeycloakURL() string {
+	if c.KeycloakBaseURL != "" {
+		return c.KeycloakBaseURL
+	}
+	return c.KeycloakURL
+}
+
+// GetKeycloakUsersClientID returns the wallet-users client ID
+func (c *VaultConfig) GetKeycloakUsersClientID() string {
+	if c.KeycloakUsersClientID != "" {
+		return c.KeycloakUsersClientID
+	}
+	return "wallet-users"
+}
+
+// GetKeycloakAdminClientID returns the wallet-admin client ID
+func (c *VaultConfig) GetKeycloakAdminClientID() string {
+	if c.KeycloakAdminClientID != "" {
+		return c.KeycloakAdminClientID
+	}
+	return "wallet-admin"
 }
 
 // GetDatabaseCredentialsFromVault retrieves database credentials from Vault

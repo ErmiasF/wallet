@@ -19,26 +19,26 @@ import (
 
 // KeycloakAdminClient provides admin operations for Keycloak
 type KeycloakAdminClient struct {
-	config     *config.VaultConfig
-	logger     logger.Logger
-	httpClient *http.Client
-	adminToken string
+	config      *config.VaultConfig
+	logger      logger.Logger
+	httpClient  *http.Client
+	adminToken  string
 	tokenExpiry time.Time
-	tokenMutex sync.Mutex
+	tokenMutex  sync.Mutex
 }
 
 // UserRepresentation represents a Keycloak user
 type UserRepresentation struct {
-	ID            string                 `json:"id,omitempty"`
-	Username      string                 `json:"username,omitempty"`
-	Email         string                 `json:"email,omitempty"`
-	EmailVerified bool                   `json:"emailVerified,omitempty"`
-	FirstName     string                 `json:"firstName,omitempty"`
-	LastName      string                 `json:"lastName,omitempty"`
-	Enabled       bool                   `json:"enabled,omitempty"`
-	Attributes    map[string][]string    `json:"attributes,omitempty"`
+	ID            string                     `json:"id,omitempty"`
+	Username      string                     `json:"username,omitempty"`
+	Email         string                     `json:"email,omitempty"`
+	EmailVerified bool                       `json:"emailVerified,omitempty"`
+	FirstName     string                     `json:"firstName,omitempty"`
+	LastName      string                     `json:"lastName,omitempty"`
+	Enabled       bool                       `json:"enabled,omitempty"`
+	Attributes    map[string][]string        `json:"attributes,omitempty"`
 	Credentials   []CredentialRepresentation `json:"credentials,omitempty"`
-	RealmRoles    []string               `json:"realmRoles,omitempty"`
+	RealmRoles    []string                   `json:"realmRoles,omitempty"`
 }
 
 // CredentialRepresentation represents user credentials
@@ -82,7 +82,8 @@ func (c *KeycloakAdminClient) getAdminToken(ctx context.Context) (string, error)
 	}
 
 	// Get new token
-	tokenURL := fmt.Sprintf("%s/realms/master/protocol/openid-connect/token", c.config.KeycloakURL)
+	keycloakURL := c.config.GetKeycloakURL()
+	tokenURL := fmt.Sprintf("%s/realms/master/protocol/openid-connect/token", keycloakURL)
 
 	data := url.Values{}
 	data.Set("grant_type", "password")
@@ -131,7 +132,8 @@ func (c *KeycloakAdminClient) makeRequest(ctx context.Context, method, endpoint 
 		return nil, fmt.Errorf("failed to get admin token: %w", err)
 	}
 
-	url := fmt.Sprintf("%s/admin/realms/%s%s", c.config.KeycloakURL, c.config.KeycloakRealm, endpoint)
+	keycloakURL := c.config.GetKeycloakURL()
+	url := fmt.Sprintf("%s/admin/realms/%s%s", keycloakURL, c.config.KeycloakRealm, endpoint)
 
 	var reqBody io.Reader
 	if body != nil {
@@ -349,4 +351,3 @@ func (c *KeycloakAdminClient) SetUserPassword(ctx context.Context, userID string
 	c.logger.Info(ctx, "password set for user", zap.String("user_id", userID))
 	return nil
 }
-

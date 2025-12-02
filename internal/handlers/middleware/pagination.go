@@ -38,9 +38,34 @@ func ParseAdvancedQuery(next http.Handler) http.Handler {
 		limit := int64(10)
 		search := ""
 
+		// List of known filter fields that can be used as simple query parameters
+		knownFilterFields := map[string]bool{
+			"kyc_status": true,
+			"type":       true,
+			"level":      true,
+			"country":    true,
+		}
+
+		// List of allowed sort fields
+		allowedSortFields := map[string]bool{
+			"first_name": true,
+			"last_name":  true,
+			"email":      true,
+			"username":   true,
+			"kyc_status": true,
+			"created_at": true,
+		}
+
 		// 1. Filtering
 		for key, vals := range q {
 			value := vals[0]
+
+			// Skip reserved query parameters
+			if key == "page" || key == "limit" || key == "search" || key == "sort" || key == "sort_by" || key == "sort_order" || key == "fields" || key == "filter" {
+				continue
+			}
+
+			// Handle advanced filter syntax: field[operator]=value
 			if strings.Contains(key, "[") && strings.Contains(key, "]") {
 				field := key[:strings.Index(key, "[")]
 				op := key[strings.Index(key, "[")+1 : strings.Index(key, "]")]
@@ -50,6 +75,8 @@ func ParseAdvancedQuery(next http.Handler) http.Handler {
 				}
 
 				switch op {
+				case "eq":
+					filter[field]["eq"] = value
 				case "between":
 					parts := strings.Split(value, ",")
 					if len(parts) == 2 {
@@ -67,6 +94,12 @@ func ParseAdvancedQuery(next http.Handler) http.Handler {
 				case "and":
 					filter[field]["and"] = strings.Split(value, ",")
 				}
+			} else if knownFilterFields[key] {
+				// Handle simple query parameters for known filter fields (treat as equality)
+				if _, exists := filter[key]; !exists {
+					filter[key] = map[string]any{}
+				}
+				filter[key]["eq"] = value
 			}
 
 			if key == "filter" {
@@ -100,16 +133,41 @@ func ParseAdvancedQuery(next http.Handler) http.Handler {
 			search = s
 		}
 
-		// 4. Sorting: ?sort=-name,created_at
-		if sortStr := q.Get("sort"); sortStr != "" {
+		// 4. Sorting: Support both ?sort=-name,created_at and ?sort_by=name&sort_order=desc
+		// Priority: sort_by/sort_order > sort parameter
+		sortBy := q.Get("sort_by")
+		sortOrder := strings.ToLower(q.Get("sort_order"))
+
+		if sortBy != "" {
+			// Validate sort field
+			if allowedSortFields[sortBy] {
+				// Validate and normalize sort order
+				if sortOrder == "" {
+					sortOrder = "desc" // Default to desc
+				} else if sortOrder != "asc" && sortOrder != "desc" {
+					sortOrder = "desc" // Default to desc if invalid
+				}
+				sortFields = append(sortFields, SortField{Field: sortBy, Direction: sortOrder})
+			}
+		} else if sortStr := q.Get("sort"); sortStr != "" {
+			// Support legacy sort format: ?sort=-name,created_at
 			for _, field := range strings.Split(sortStr, ",") {
+				field = strings.TrimSpace(field)
 				dir := "asc"
 				if strings.HasPrefix(field, "-") {
 					dir = "desc"
 					field = field[1:]
 				}
-				sortFields = append(sortFields, SortField{Field: field, Direction: dir})
+				// Validate sort field
+				if allowedSortFields[field] {
+					sortFields = append(sortFields, SortField{Field: field, Direction: dir})
+				}
 			}
+		}
+
+		// Default sorting if no sort specified
+		if len(sortFields) == 0 {
+			sortFields = append(sortFields, SortField{Field: "created_at", Direction: "desc"})
 		}
 
 		// 5. Pagination
