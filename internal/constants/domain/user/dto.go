@@ -39,7 +39,11 @@ type UpdateUserDTO struct {
 	State              string                       `json:"state"`
 	Zip                string                       `json:"zip"`
 	Country            string                       `json:"country"`
+	ProfilePicture     string                       `json:"profilePicture"`
 	LanguagePreference constants.LanguagePreference `json:"languagePreference"`
+	KycStatus          constants.KYCStatus          `json:"kycStatus"`
+	Level              constants.UserLevel          `json:"level"`
+	Type               constants.UserType           `json:"type"`
 }
 
 type GetUserDTO struct {

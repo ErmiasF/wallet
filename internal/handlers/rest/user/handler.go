@@ -642,7 +642,39 @@ func (u *UserHandler) UpdateUser(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	updateUserDTO := toUpdateUserDTO(uuid.Must(uuid.FromString(userID)), request)
+	// Fetch existing user first to merge with partial update
+	existingUser, err := u.userService.GetUserByID(ctx, userID)
+	if err != nil {
+		// Check if it's already an AppError
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			requestID := req.Context().Value(chimiddleware.RequestIDKey)
+			var requestIDStr string
+			if requestID != nil {
+				requestIDStr = requestID.(string)
+			}
+			appErr = appErr.WithRequestID(requestIDStr)
+			u.logger.Error(ctx, "failed to get existing user for update",
+				zap.String("error_code", string(appErr.Code)),
+				zap.String("message", appErr.Message),
+				zap.Error(appErr.TechnicalError))
+			u.handleAppError(w, req, appErr)
+		} else {
+			// Fallback for unexpected errors
+			u.logger.Error(ctx, "failed to get existing user for update", zap.Error(err))
+			requestID := req.Context().Value(chimiddleware.RequestIDKey)
+			var requestIDStr string
+			if requestID != nil {
+				requestIDStr = requestID.(string)
+			}
+			appErr := apperrors.NewInternalServerError("GetUserByID", err).
+				WithRequestID(requestIDStr)
+			u.handleAppError(w, req, appErr)
+		}
+		return
+	}
+
+	// Merge request with existing user data
+	updateUserDTO := toUpdateUserDTO(uuid.Must(uuid.FromString(userID)), request, existingUser)
 	fetchedUser, err := u.userService.UpdateUser(ctx, updateUserDTO)
 	if err != nil {
 		// Check if it's already an AppError

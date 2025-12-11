@@ -29,21 +29,21 @@ type CreateUserRequest struct {
 }
 
 // UpdateUserRequest represents the request payload for updating a user
-// @Description Request payload for updating an existing user
+// @Description Request payload for updating an existing user. Only provided fields will be updated.
 type UpdateUserRequest struct {
-	FirstName          string                       `json:"first_name,omitempty" validate:"omitempty,min=2,max=50" example:"John"`
-	MiddleName         string                       `json:"middle_name,omitempty" validate:"omitempty,min=2,max=50" example:"Michael"`
-	LastName           string                       `json:"last_name,omitempty" validate:"omitempty,min=2,max=50" example:"Doe"`
-	BirthDate          *time.Time                   `json:"birth_date,omitempty" validate:"omitempty" example:"1990-01-15T00:00:00Z"`
-	Username           string                       `json:"username,omitempty" validate:"omitempty,min=3,max=30" example:"johndoe"`
-	Email              string                       `json:"email,omitempty" validate:"omitempty,email" example:"john.doe@example.com"`
-	PhoneNumber        string                       `json:"phone_number,omitempty" validate:"omitempty,e164" example:"+1234567890"`
-	Address            string                       `json:"address,omitempty" validate:"omitempty,min=5,max=200" example:"123 Main St"`
-	City               string                       `json:"city,omitempty" validate:"omitempty,min=2,max=50" example:"New York"`
-	State              string                       `json:"state,omitempty" validate:"omitempty,min=2,max=50" example:"NY"`
-	Zip                string                       `json:"zip,omitempty" validate:"omitempty,min=5,max=10" example:"10001"`
-	Country            string                       `json:"country,omitempty" validate:"omitempty,min=2,max=50" example:"US"`
-	LanguagePreference constants.LanguagePreference `json:"language_preference,omitempty" validate:"omitempty" example:"en"`
+	FirstName          *string                       `json:"first_name,omitempty" validate:"omitempty,min=2,max=50" example:"John"`
+	MiddleName         *string                       `json:"middle_name,omitempty" validate:"omitempty,min=2,max=50" example:"Michael"`
+	LastName           *string                       `json:"last_name,omitempty" validate:"omitempty,min=2,max=50" example:"Doe"`
+	BirthDate          *time.Time                    `json:"birth_date,omitempty" validate:"omitempty" example:"1990-01-15T00:00:00Z"`
+	Username           *string                       `json:"username,omitempty" validate:"omitempty,min=3,max=30" example:"johndoe"`
+	Email              *string                       `json:"email,omitempty" validate:"omitempty,email" example:"john.doe@example.com"`
+	PhoneNumber        *string                       `json:"phone_number,omitempty" validate:"omitempty,e164" example:"+1234567890"`
+	Address            *string                       `json:"address,omitempty" validate:"omitempty,min=5,max=200" example:"123 Main St"`
+	City               *string                       `json:"city,omitempty" validate:"omitempty,min=2,max=50" example:"New York"`
+	State              *string                       `json:"state,omitempty" validate:"omitempty,min=2,max=50" example:"NY"`
+	Zip                *string                       `json:"zip,omitempty" validate:"omitempty,min=5,max=10" example:"10001"`
+	Country            *string                       `json:"country,omitempty" validate:"omitempty,min=2,max=50" example:"US"`
+	LanguagePreference *constants.LanguagePreference `json:"language_preference,omitempty" validate:"omitempty" example:"en"`
 }
 
 // UpdateUserKYCStatusRequest represents the request payload for updating user KYC status
@@ -135,26 +135,67 @@ func toCreateUserDTO(req CreateUserRequest) user.CreateUserDTO {
 	}
 }
 
-func toUpdateUserDTO(id uuid.UUID, req UpdateUserRequest) user.UpdateUserDTO {
+func toUpdateUserDTO(id uuid.UUID, req UpdateUserRequest, existingUser *user.User) user.UpdateUserDTO {
 	dto := user.UpdateUserDTO{
 		ID:                 id,
-		FirstName:          req.FirstName,
-		MiddleName:         req.MiddleName,
-		LastName:           req.LastName,
-		Username:           req.Username,
-		Email:              req.Email,
-		PhoneNumber:        req.PhoneNumber,
-		Address:            req.Address,
-		City:               req.City,
-		State:              req.State,
-		Zip:                req.Zip,
-		Country:            req.Country,
-		LanguagePreference: req.LanguagePreference,
+		FirstName:          existingUser.FirstName,
+		MiddleName:         existingUser.MiddleName,
+		LastName:           existingUser.LastName,
+		BirthDate:          existingUser.BirthDate,
+		Username:           existingUser.Username,
+		Email:              existingUser.Email,
+		PhoneNumber:        existingUser.PhoneNumber,
+		Address:            existingUser.Address,
+		City:               existingUser.City,
+		State:              existingUser.State,
+		Zip:                existingUser.Zip,
+		Country:            existingUser.Country,
+		ProfilePicture:     existingUser.ProfilePicture,
+		LanguagePreference: existingUser.LanguagePreference,
+		KycStatus:          existingUser.KYCStatus,
+		Level:              existingUser.Level,
+		Type:               existingUser.Type,
 	}
 
-	// Handle optional BirthDate
+	// Only update fields that are provided (non-nil pointers)
+	if req.FirstName != nil {
+		dto.FirstName = *req.FirstName
+	}
+	if req.MiddleName != nil {
+		dto.MiddleName = *req.MiddleName
+	}
+	if req.LastName != nil {
+		dto.LastName = *req.LastName
+	}
 	if req.BirthDate != nil {
 		dto.BirthDate = *req.BirthDate
+	}
+	if req.Username != nil {
+		dto.Username = *req.Username
+	}
+	if req.Email != nil {
+		dto.Email = *req.Email
+	}
+	if req.PhoneNumber != nil {
+		dto.PhoneNumber = *req.PhoneNumber
+	}
+	if req.Address != nil {
+		dto.Address = *req.Address
+	}
+	if req.City != nil {
+		dto.City = *req.City
+	}
+	if req.State != nil {
+		dto.State = *req.State
+	}
+	if req.Zip != nil {
+		dto.Zip = *req.Zip
+	}
+	if req.Country != nil {
+		dto.Country = *req.Country
+	}
+	if req.LanguagePreference != nil {
+		dto.LanguagePreference = *req.LanguagePreference
 	}
 
 	return dto

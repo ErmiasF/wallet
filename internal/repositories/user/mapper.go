@@ -90,8 +90,10 @@ func toUpdateUserParam(dto user.UpdateUserDTO) *db.UpdateUserParams {
 		State:              &dto.State,
 		Zip:                &dto.Zip,
 		Country:            dto.Country,
+		ProfilePicture:     &dto.ProfilePicture,
 		LanguagePreference: string(dto.LanguagePreference),
-		// Note: ProfilePicture, KycStatus, Level, Type are not in UpdateUserDTO
-		// They would need to be added to the DTO if needed for updates
+		KycStatus:          string(dto.KycStatus),
+		Level:              string(dto.Level),
+		Type:               string(dto.Type),
 	}
 }
